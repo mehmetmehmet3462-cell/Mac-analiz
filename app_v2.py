@@ -36,7 +36,7 @@ def api_cek(yol: str):
         raise RuntimeError("API HTTP 429: Dakikalık kota doldu, 60 sn bekle.")
     r.raise_for_status()
     veri = r.json()
-    CACHE[yol] = {"ts": simdi, "veri": veri}
+    CACHE[yol] = {"ts": simdi, "data": veri}
     return veri
 
 
@@ -62,9 +62,9 @@ def kural_analiz(ev: dict, dep: dict):
     dep_sec = aday_mi(dep, ev)
 
     if ev_sec and not dep_sec:
-        kazanan = f"MS: {ev['ad']} (Kural + İstisna Kontrolü)"
+        kazanan = f"MS: {ev['ad']} (Kural + 1-4 İstisna)"
     elif dep_sec and not ev_sec:
-        kazanan = f"MS: {dep['ad']} (Kural + İstisna Kontrolü)"
+        kazanan = f"MS: {dep['ad']} (Kural + 1-4 İstisna)"
     else:
         kazanan = "Net Galibiyet Kuralı Oluşmadı"
 
@@ -100,7 +100,7 @@ def takim_bul(harita: dict, isim: str):
 @app.route("/", methods=["GET"])
 def ana_sayfa():
     kod = (request.args.get("lig") or "SA").strip().upper()
-    tarih = (request.args.get("tarih") or "2026-12-18").strip()
+    tarih = (request.args.get("tarih") or "2026-12-19").strip()
     ev = (request.args.get("ev") or "").strip()
     dep = (request.args.get("dep") or "").strip()
 
