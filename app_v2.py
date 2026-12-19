@@ -101,6 +101,7 @@ def takim_bul(harita: dict, isim: str):
 def ana_sayfa():
     kod = (request.args.get("lig") or "SA").strip().upper()
     tarih = (request.args.get("tarih") or "2026-12-19").strip()
+    tarih_tr = f"{tarih[8:10]}.{tarih[5:7]}.{tarih[0:4]}" if len(tarih) == 10 and tarih[4] == "-" else tarih
     ev = (request.args.get("ev") or "").strip()
     dep = (request.args.get("dep") or "").strip()
 
@@ -126,7 +127,7 @@ def ana_sayfa():
             <div class="card" style="border-color:{renk};background:{bg}">
               <div class="badge" style="background:{renk}">{gol_metin}</div>
               <h2 style="margin:12px 0 6px">{ev_stats['ad']} vs {dep_stats['ad']}</h2>
-              <div class="sub">{LIGLER_TR.get(kod, kod)} • {tarih}</div>
+              <div class="sub">{LIGLER_TR.get(kod, kod)} • {tarih_tr}</div>
               <div class="karar">🎯 {kazanan}</div>
               <div class="grid">
                 <div class="box">
