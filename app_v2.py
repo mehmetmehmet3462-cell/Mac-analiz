@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import requests
 from flask import Flask, request, Response
@@ -38,6 +39,33 @@ def api_cek(yol: str):
     veri = r.json()
     CACHE[yol] = {"ts": simdi, "data": veri}
     return veri
+
+
+def tarihi_coz(deger: str):
+    s = (deger or "").strip()
+    m_tr = re.fullmatch(r"(\d{1,2})[./-](\d{1,2})[./-](\d{4})", s)
+    if m_tr:
+        g, a, y = int(m_tr.group(1)), int(m_tr.group(2)), int(m_tr.group(3))
+        iso = f"{y:04d}-{a:02d}-{g:02d}"
+        return iso, f"{g:02d}.{a:02d}.{y:04d}"
+    m_iso = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
+    if m_iso:
+        y, a, g = int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))
+        iso = f"{y:04d}-{a:02d}-{g:02d}"
+        return iso, f"{g:02d}.{a:02d}.{y:04d}"
+    return "2026-12-19", "19.12.2026"
+
+
+def mac_metnini_ayir(mac_metni: str):
+    s = (mac_metni or "").strip()
+    if not s:
+        return "", ""
+    for ayirici in [" vs ", " VS ", " - ", " – ", " — ", "-"]:
+        if ayirici in s:
+            parcalar = [p.strip() for p in s.split(ayirici, 1)]
+            if len(parcalar) == 2 and parcalar[0] and parcalar[1]:
+                return parcalar[0], parcalar[1]
+    return s, ""
 
 
 def kural_analiz(ev: dict, dep: dict):
@@ -100,10 +128,17 @@ def takim_bul(harita: dict, isim: str):
 @app.route("/", methods=["GET"])
 def ana_sayfa():
     kod = (request.args.get("lig") or "SA").strip().upper()
-    tarih = (request.args.get("tarih") or "2026-12-19").strip()
-    tarih_tr = f"{tarih[8:10]}.{tarih[5:7]}.{tarih[0:4]}" if len(tarih) == 10 and tarih[4] == "-" else tarih
+    ham_tarih = request.args.get("tarih") or "19.12.2026"
+    tarih, tarih_tr = tarihi_coz(ham_tarih)
+
+    mac = (request.args.get("mac") or "").strip()
     ev = (request.args.get("ev") or "").strip()
     dep = (request.args.get("dep") or "").strip()
+
+    if mac:
+        ev, dep = mac_metnini_ayir(mac)
+    else:
+        mac = f"{ev} - {dep}".strip(" -")
 
     opsiyonlar = "".join(
         f'<option value="{k}" {"selected" if k == kod else ""}>{v} ({k})</option>'
@@ -143,6 +178,8 @@ def ana_sayfa():
             """
         except Exception as e:
             hata_html = f'<div class="err">⚠️ {e}</div>'
+    elif mac and not dep:
+        hata_html = '<div class="err">⚠️ İki takımı tire ile yaz: örneğin Manchester City - Everton</div>'
 
     html = f"""<!doctype html>
 <html lang="tr">
@@ -153,7 +190,7 @@ def ana_sayfa():
   <style>
     body{{font-family:system-ui,-apple-system,sans-serif;background:#0b1120;color:#f1f5f9;margin:0;padding:20px}}
     .wrap{{max-width:760px;margin:0 auto}}
-    form{{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#111827;padding:16px;border-radius:14px;border:1px solid #1f2937}}
+    form{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;background:#111827;padding:16px;border-radius:14px;border:1px solid #1f2937}}
     input,select,button{{padding:11px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:15px}}
     button{{background:#2563eb;border:none;font-weight:700;cursor:pointer}}
     .card{{margin-top:18px;padding:18px;border-radius:16px;border:2px solid}}
@@ -170,9 +207,8 @@ def ana_sayfa():
     <h1 style="margin:0 0 14px;font-size:22px">⚽ Maç Analiz v2 — Kural Panosu</h1>
     <form method="get">
       <select name="lig">{opsiyonlar}</select>
-      <input name="tarih" value="{tarih}" placeholder="YYYY-MM-DD" />
-      <input name="ev" value="{ev}" placeholder="Ev sahibi takım" required />
-      <input name="dep" value="{dep}" placeholder="Deplasman takımı" required />
+      <input name="tarih" value="{tarih_tr}" placeholder="GG.AA.YYYY" required />
+      <input name="mac" value="{mac}" placeholder="Ev Sahibi - Deplasman" required />
       <button type="submit">Analiz Et</button>
     </form>
     {hata_html}
