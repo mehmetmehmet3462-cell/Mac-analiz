@@ -658,7 +658,7 @@ def _render_radar2(ev_name: str, dep_name: str, eksik_notu: str, max_days: int, 
     """
 
 # ================= MOBİL UYUMLU ORTAK PANELLER =================
-display(HTML("""
+
 <style>
 .panel-wrap {
   width: 100%; max-width: 780px; box-sizing: border-box; overflow-x: hidden;
@@ -784,13 +784,19 @@ def _render_all(_=None):
     tab.layout = widgets.Layout(width="100%", max_width="800px", overflow="hidden")
 
     with sonuc_out:
-        clear_output(wait=True)
-        display(tab)
+        
+        
 
 lig_dd.observe(_populate_day_matches, names="value")
 mac_dd.observe(_on_match_selected, names="value")
 getir_btn.on_click(_populate_day_matches)
 calistir_btn.on_click(_render_all)
 
-display(panel_box, sonuc_out)
+
 _populate_day_matches()
+from flask import Flask
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "Ortak Radar Paneli - Flask baglantisi hazir"
