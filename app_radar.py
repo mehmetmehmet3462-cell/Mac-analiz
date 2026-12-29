@@ -659,7 +659,7 @@ def _render_radar2(ev_name: str, dep_name: str, eksik_notu: str, max_days: int, 
 
 # ================= MOBİL UYUMLU ORTAK PANELLER =================
 
-<style>
+
 .panel-wrap {
   width: 100%; max-width: 780px; box-sizing: border-box; overflow-x: hidden;
   background: #0b1324; border: 1px solid #233352; border-radius: 14px;
@@ -671,7 +671,6 @@ def _render_radar2(ev_name: str, dep_name: str, eksik_notu: str, max_days: int, 
 .panel-wrap select, .panel-wrap input, .panel-wrap textarea {
   width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
 }
-</style>
 """))
 
 lig_dd = widgets.Dropdown(description="Lig:", options=LIG_SECENEKLERI, value=(LIG_KODU.upper() if LIG_KODU.upper() in VALID_LIG_CODES else "AUTO"), layout=widgets.Layout(width="100%"))
