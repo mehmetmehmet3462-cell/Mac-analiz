@@ -41,7 +41,7 @@ FREE_CODES = ["PL", "SA", "PD", "BL1", "FL1", "DED", "PPL", "ELC", "CL"]
 
 SHARED_SESSION = requests.Session()
 _API_CACHE: Dict[Tuple[str, str, Tuple[Tuple[str, str], ...]], Tuple[float, dict]] = {}
-CACHE_TTL_SECONDS = 300.0
+CACHE_TTL_SECONDS = 900.0
 
 
 def _headers(api_key: str) -> Dict[str, str]:
@@ -404,7 +404,11 @@ def _ortak_rakip_ilk4_analizi(comp_matches, team_id, opp_team_id, referans_tarih
 def _uc_adimli_karar_motoru(a_label, b_label, h_gf_avg, a_gf_avg, h_ga_avg, a_ga_avg, h_m5, a_m5, h_m8, h_m9, a_m8, a_m9, h_iy, a_iy):
     ga_fark = abs(h_ga_avg - a_ga_avg)
     ber_aday = ga_fark <= 0.20
-    adim1 = ("BERABERLİK ADAYI (0.20 Fark Kuralı Aktif)", "#f59e0b") if ber_aday else ("TARAF MAÇI / YENEN-YENİLEN ADAYI", "#38bdf8")
+    if ber_aday:
+        adim1 = ("BERABERLİK ADAYI (0.20 Fark Kuralı Aktif)", "#34d399")
+    else:
+        adim1 = ("TARAF MAÇI / YENEN-YENİLEN ADAYI (0.20 Fark Aşıldı)", "#38bdf8")
+
     m5_u = "A" if h_m5 > a_m5 else ("B" if a_m5 > h_m5 else "ESIT")
     m3_a = (1 if h_gf_avg > a_gf_avg else 0) + (1 if h_ga_avg < a_ga_avg else 0)
     m3_b = (1 if a_gf_avg > h_gf_avg else 0) + (1 if a_ga_avg < h_ga_avg else 0)
@@ -425,23 +429,29 @@ def _uc_adimli_karar_motoru(a_label, b_label, h_gf_avg, a_gf_avg, h_ga_avg, a_ga
     dest_b = (1 if a_m5 > h_m5 else 0) + m3_b + (1 if (a_m8 + a_m9) > (h_m8 + h_m9) else 0)
     iy2 = a_label if dest_a >= dest_b else b_label
     if h35 and a35:
-        kisa = f"(Tahmini) İY: Dengesiz | 2Y: {'0 (0.20)' if ber_aday else iy2}"
+        kisa = f"(Tahmini) İlk Yarı: Dengesiz | İkinci Yarı: / MS: {'0 (0.20)' if ber_aday else iy2}"
     elif h35:
-        kisa = f"(Tahmini) İY: {a_label} | 2Y: {'0 (0.20)' if ber_aday else iy2}"
+        kisa = f"(Tahmini) İlk Yarı: {a_label} | İkinci Yarı: / MS: {'0 (0.20)' if ber_aday else iy2}"
     elif a35:
-        kisa = f"(Tahmini) İY: {b_label} | 2Y: {'0 (0.20)' if ber_aday else iy2}"
+        kisa = f"(Tahmini) İlk Yarı: {b_label} | İkinci Yarı: / MS: {'0 (0.20)' if ber_aday else iy2}"
     else:
-        kisa = f"(Tahmini) İY: 0 | 2Y: {'0 (0.20)' if ber_aday else iy2}"
-    sinyal = "GÜÇLÜ" if abs(dest_a - dest_b) >= 2 else "ZAYIF"
+        kisa = f"(Tahmini) İlk Yarı: 0 | İkinci Yarı: / MS: {'0 (0.20)' if ber_aday else iy2}"
+
+    # 0.20 kuralı: fark <= 0.20 ise yeşil ışık + GÜÇLÜ; aksi halde skor/destek farkına göre karar ver
+    guclu = ber_aday or (abs(dest_a - dest_b) >= 2)
+    sinyal = "GÜÇLÜ" if guclu else "ZAYIF"
+    renk = "#34d399" if guclu else "#fbbf24"
+    fark_yon = "<= 0.20" if ber_aday else "> 0.20"
+
     return {
         "adim1_baslik": adim1[0],
         "adim1_renk": adim1[1],
-        "adim1_detay": f"{a_label} {h_ga_avg:.2f} vs {b_label} {a_ga_avg:.2f} | Fark: {ga_fark:.2f}",
+        "adim1_detay": f"Yenilen Gol Ort: {a_label} {h_ga_avg:.2f} vs {b_label} {a_ga_avg:.2f} | Fark: {ga_fark:.2f} ({fark_yon})",
         "adim2_baslik": adim2[0],
         "adim2_renk": adim2[1],
         "adim2_detay": f"M5: +{h_m5} vs +{a_m5} | Atılan: {h_gf_avg:.2f} vs {a_gf_avg:.2f}",
         "adim3_baslik": f"{kisa} [{sinyal}]",
-        "adim3_renk": "#34d399" if sinyal == "GÜÇLÜ" else "#fbbf24",
+        "adim3_renk": renk,
         "adim3_detay": f"İY>=%35: {a_label} %{h_iy['iy_onde_oran']} | {b_label} %{a_iy['iy_onde_oran']}",
         "sinyal_etiketi": f"SİNYAL: {sinyal}",
     }
@@ -617,7 +627,7 @@ HTML_PAGE = """<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Maç Analiz M1–M9</title>
+  <title>Analizpay 5 — M1–M9</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #070d19; color: #f8fafc; }
@@ -684,7 +694,7 @@ HTML_PAGE = """<!doctype html>
         <input id="dep_def_eksik" type="number" step="0.01" value="0.10" />
       </div>
     </details>
-    <div class="status" id="durum">Hazır</div>
+    <div class="status" id="durum">Hazır — Maçları Getir'e bas</div>
   </div>
 
   <div class="pano" id="pano"></div>
@@ -776,7 +786,7 @@ HTML_PAGE = """<!doctype html>
           <div class="box">
             <div class="sec-title">3 Adımlı Karar Özeti</div>
             <div class="step" style="border-left-color:${esc(d.karar.adim1_renk)}">
-              <div class="step-lbl" style="color:${esc(d.karar.adim1_renk)}">1. ADIM — 0.20 FARK KURALI</div>
+              <div class="step-lbl" style="color:${esc(d.karar.adim1_renk)}">1. ADIM — 0.20 FARK KURALI & BERABERLİK FİLTRESİ</div>
               <div class="step-title">${esc(d.karar.adim1_baslik)}</div>
               <div class="step-sub">${esc(d.karar.adim1_detay)}</div>
             </div>
@@ -822,7 +832,6 @@ HTML_PAGE = """<!doctype html>
     $("btn_getir").onclick = maclariGetir;
     $("btn_analiz").onclick = analizCalistir;
     $("mac_secici").onchange = analizCalistir;
-    maclariGetir();
   </script>
 </body>
 </html>
