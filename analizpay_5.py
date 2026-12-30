@@ -437,8 +437,8 @@ def _uc_adimli_karar_motoru(a_label, b_label, h_gf_avg, a_gf_avg, h_ga_avg, a_ga
     else:
         kisa = f"(Tahmini) İlk Yarı: 0 | İkinci Yarı: / MS: {'0 (0.20)' if ber_aday else iy2}"
 
-    # 0.20 kuralı: fark <= 0.20 ise yeşil ışık + GÜÇLÜ; aksi halde skor/destek farkına göre karar ver
-    guclu = ber_aday or (abs(dest_a - dest_b) >= 2)
+    # Sadece 0.20 fark altında yeşil ışık + GÜÇLÜ; üstünde ZAYIF sarı
+    guclu = ber_aday
     sinyal = "GÜÇLÜ" if guclu else "ZAYIF"
     renk = "#34d399" if guclu else "#fbbf24"
     fark_yon = "<= 0.20" if ber_aday else "> 0.20"
